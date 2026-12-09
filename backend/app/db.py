@@ -56,6 +56,10 @@ class Database:
                     query TEXT NOT NULL, retrieved_at TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
                     provenance TEXT NOT NULL, UNIQUE(claim_id,url)
                 );
+                CREATE TABLE IF NOT EXISTS research_runs (
+                    claim_id TEXT PRIMARY KEY REFERENCES claims(id) ON DELETE CASCADE,
+                    fingerprint TEXT NOT NULL, payload TEXT NOT NULL
+                );
             """)
             conn.execute("BEGIN IMMEDIATE")
             recording_columns = {row["name"] for row in conn.execute("PRAGMA table_info(recordings)")}

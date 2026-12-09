@@ -109,6 +109,7 @@ export interface Health {
   suggestion_provider: 'ollama' | 'heuristic';
   ollama_model: string | null;
   whisper_model: string;
+  research_supported?: boolean;
 }
 export interface Selection {
   spans: ClaimSpan[];

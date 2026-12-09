@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { api } from './api';
+import { ResearchPanel } from './ResearchPanel';
 import { SourceCard, SourceForm, SourceReference } from './SourceCard';
 import { claimOrigins, claimStatuses } from './types';
 import type { Claim, ClaimStatus, ClaimType, SearchResult } from './types';
@@ -25,6 +26,7 @@ export function ClaimCard({
   index,
   timestamp,
   hidden,
+  researchSupported,
   onToggle,
   newInView,
   pendingStatus,
@@ -38,6 +40,7 @@ export function ClaimCard({
   index: number;
   timestamp: string;
   hidden: boolean;
+  researchSupported?: boolean;
   onToggle?: () => void;
   newInView: boolean;
   pendingStatus?: ClaimStatus;
@@ -54,6 +57,7 @@ export function ClaimCard({
   const [busy, setBusy] = useState(false);
   const [statusError, setStatusError] = useState('');
   const [sourcesOpen, setSourcesOpen] = useState(false);
+
   const [search, setSearch] = useState<SearchState>({ kind: 'idle' });
   const [adding, setAdding] = useState(false);
   const [sourceRefreshError, setSourceRefreshError] = useState(false);
@@ -143,6 +147,48 @@ export function ClaimCard({
     ...claim.sources.filter((source) => !currentSources.has(source.id)),
   ];
 
+  const editorialControls = (
+    <>
+      <div className="claim-controls">
+        <button type="button" className="text-button passage-link" onClick={onShowPassage}>
+          {claim.spans && claim.spans.length > 1 ? 'Toon passages' : 'Toon passage'}
+        </button>
+        <label className="claim-status-control">
+          Onderzoeksstatus
+          <select
+            aria-label={`Onderzoeksstatus voor claim ${index + 1}`}
+            aria-describedby={`research-status-help-${claim.id}`}
+            disabled={pendingStatus !== undefined}
+            value={pendingStatus ?? claim.status}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (Object.hasOwn(claimStatuses, value)) void saveStatus(value as ClaimStatus);
+            }}
+          >
+            {Object.entries(claimStatuses).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p id={`research-status-help-${claim.id}`} className="visually-hidden">
+        Afgerond betekent dat het onderzoek is afgesloten.
+      </p>
+      {pendingStatus && (
+        <p className="small-notice" role="status">
+          Status opslaan…
+        </p>
+      )}
+      {statusError && (
+        <p className="small-notice warning" role="alert">
+          {statusError}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <article
       className="claim-card"
@@ -173,20 +219,33 @@ export function ClaimCard({
         </button>
       </h3>
       <div className="claim-study" id={`claim-study-${claim.id}`} hidden={hidden}>
-        <p className="claim-reason">
-          <strong>{claim.origin === 'ollama' ? 'Controlevoorstel' : 'Onderzoeksaanwijzing'}</strong>
-          {claim.reason.trim() || 'Er is geen toelichting opgeslagen.'}
-        </p>
+        {!researchSupported && (
+          <p className="claim-reason">
+            <strong>
+              {claim.origin === 'ollama' ? 'Controlevoorstel' : 'Onderzoeksaanwijzing'}
+            </strong>
+            {claim.reason.trim() || 'Er is geen toelichting opgeslagen.'}
+          </p>
+        )}
         {claim.anchor_stale && (
           <p className="warning small-notice">
             Transcript gewijzigd: de oorspronkelijke passage is bewaard. Controleer de koppeling.
           </p>
         )}
-        <div className="source-overview">
+        {researchSupported
+          ? !hidden && <ResearchPanel claim={claim}>{editorialControls}</ResearchPanel>
+          : editorialControls}
+        <div
+          className={
+            researchSupported ? 'source-overview manual-source-overview' : 'source-overview'
+          }
+        >
           <div className="source-heading">
-            <h4>
-              Bronnen <span>{claim.sources.length}</span>
-            </h4>
+            {!researchSupported && (
+              <h4>
+                Bronnen <span>{claim.sources.length}</span>
+              </h4>
+            )}
             <button
               type="button"
               className="button secondary small"
@@ -194,11 +253,15 @@ export function ClaimCard({
               aria-controls={sourcePanelId}
               onClick={() => setSourcesOpen(!sourcesOpen)}
             >
-              {sourcesOpen
-                ? 'Bronpaneel sluiten'
-                : claim.sources.length
-                  ? 'Alle bronnen'
-                  : 'Zoek bronnen'}
+              {researchSupported
+                ? sourcesOpen
+                  ? 'Bronbeheer sluiten'
+                  : 'Bronnen beheren (' + claim.sources.length + ')'
+                : sourcesOpen
+                  ? 'Bronpaneel sluiten'
+                  : claim.sources.length
+                    ? 'Alle bronnen'
+                    : 'Zoek bronnen'}
             </button>
           </div>
           {!sourcesOpen &&
@@ -210,11 +273,11 @@ export function ClaimCard({
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : !researchSupported ? (
               <p className="no-sources">
                 {newInView ? 'Nog niet gezocht' : 'Geen bronnen opgeslagen'}
               </p>
-            ))}
+            ) : null)}
         </div>
         <section
           className="source-section"
@@ -353,45 +416,16 @@ export function ClaimCard({
             />
           ))}
         </section>
-        <div className="claim-controls">
-          <button type="button" className="text-button passage-link" onClick={onShowPassage}>
-            {claim.spans && claim.spans.length > 1 ? 'Toon passages' : 'Toon passage'}
-          </button>
-          <label className="claim-status-control">
-            Onderzoeksstatus
-            <select
-              aria-label={`Onderzoeksstatus voor claim ${index + 1}`}
-              aria-describedby={`research-status-help-${claim.id}`}
-              disabled={pendingStatus !== undefined}
-              value={pendingStatus ?? claim.status}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (Object.hasOwn(claimStatuses, value)) void saveStatus(value as ClaimStatus);
-              }}
-            >
-              {Object.entries(claimStatuses).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <p id={`research-status-help-${claim.id}`} className="visually-hidden">
-          Afgerond betekent dat het onderzoek is afgesloten.
-        </p>
-        {pendingStatus && (
-          <p className="small-notice" role="status">
-            Status opslaan…
-          </p>
-        )}
-        {statusError && (
-          <p className="small-notice warning" role="alert">
-            {statusError}
-          </p>
-        )}
         <details className="quote-details">
           <summary>Details en bewerken</summary>
+          {researchSupported && claim.reason.trim() && (
+            <p className="claim-reason">
+              <strong>
+                {claim.origin === 'ollama' ? 'Controlevoorstel' : 'Onderzoeksaanwijzing'}
+              </strong>
+              {claim.reason}
+            </p>
+          )}
           {!claim.anchor_stale && (
             <button type="button" className="text-button" onClick={onExtendContext}>
               Context uitbreiden

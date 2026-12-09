@@ -239,6 +239,8 @@ async def search_sources(
     language: str | None = None,
     contact: str = "",
     audit: Callable[[dict], None] | None = None,
+    timeout: float = 12,
+    include_crossref: bool = True,
 ) -> SearchBatch:
     wiki_language = language if language in WIKI_LANGUAGES else "nl"
     agent = "BronspoorPrototype/0.2"
@@ -248,13 +250,16 @@ async def search_sources(
     query_concepts = concepts(query)
     topics = concepts(subject) if subject is not None else query_concepts[:1]
     supporting = [concept for concept in query_concepts if concept not in topics]
-    async with httpx.AsyncClient(timeout=12, headers={"User-Agent": agent}, transport=transport) as client:
-        results = await asyncio.gather(
-            wikipedia(client, query, wiki_language), crossref(client, query), return_exceptions=True
-        )
+    async with httpx.AsyncClient(
+        timeout=timeout, headers={"User-Agent": agent}, transport=transport
+    ) as client:
+        jobs = {"Wikipedia": wikipedia(client, query, wiki_language)}
+        if include_crossref:
+            jobs["Crossref"] = crossref(client, query)
+        results = await asyncio.gather(*jobs.values(), return_exceptions=True)
     sources, warnings, providers = [], [], []
     timestamp = datetime.now(timezone.utc).isoformat()
-    for provider, result in zip(("Wikipedia", "Crossref"), results, strict=True):
+    for provider, result in zip(jobs, results, strict=True):
         if isinstance(result, asyncio.CancelledError):
             raise result
         if isinstance(result, BaseException):

@@ -1,0 +1,8 @@
+[
+  ["depth", "geography", "The Mariana Trench is deeper than Mount Everest is tall.", "supporting", "Evidence must establish the comparison or both quantities relative to sea level."],
+  ["air", "science", "Earth's atmosphere contains more oxygen than nitrogen.", "contradicting", "The evidence must give a directly comparable composition for both gases."],
+  ["canal", "history", "The Panama Canal opened in 1920.", "contradicting", "The date must be the opening for transit, not later control transfer or completion stages."],
+  ["croatia", "economics", "Croatia adopted the euro in 2022.", "contradicting", "The actual changeover date is required. A decision about adoption in 2022 is insufficient."],
+  ["mercury", "science", "Mercury has no natural moons.", "supporting", "The source must explicitly state that the planet has no moons."],
+  ["jobs", "economics", "The unemployment rate was 4 percent last June.", "insufficient", "A single result for an arbitrary jurisdiction or year cannot resolve the claim."]
+]

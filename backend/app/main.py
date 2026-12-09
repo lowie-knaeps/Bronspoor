@@ -43,6 +43,14 @@ from .models import (
     SourceEdit,
     SourceView,
 )
+from .research import (
+    ResearchRequest,
+    ResearchRun,
+    ResearchService,
+    claim_snapshot,
+    local_ollama,
+    stored_research,
+)
 from .search import search_sources
 from .transcription import Transcriber, WhisperTranscriber, process_recording
 
@@ -84,7 +92,10 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
         app.state.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="whisper")
         app.state.jobs = set()
         app.state.uploads_in_progress = 0
-        app.state.analysis = AnalysisQueue(db, settings)
+        model_lock = asyncio.Lock()
+        app.state.analysis = AnalysisQueue(db, settings, model_lock)
+        app.state.research = ResearchService(db, settings, model_lock)
+        app.state.research.recover()
         try:
             yield
         finally:
@@ -92,6 +103,7 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
             for job in jobs:
                 job.cancel()
             await asyncio.gather(*jobs, return_exceptions=True)
+            await app.state.research.close()
             await app.state.analysis.close()
             await asyncio.to_thread(app.state.worker.shutdown, wait=True, cancel_futures=True)
 
@@ -118,7 +130,7 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
             raise HTTPException(404, "Niet gevonden.")
         return row
 
-    def detail(recording_id: str) -> dict:
+    def detail(recording_id: str, include_research: bool = False) -> dict:
         with db.connect() as conn:
             conn.execute("BEGIN")
             recording = conn.execute("SELECT * FROM recordings WHERE id=?", (recording_id,)).fetchone()
@@ -150,6 +162,12 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
                         "SELECT * FROM sources WHERE claim_id=? ORDER BY rowid", (claim["id"],)
                     )
                 ]
+                if include_research:
+                    snapshot = claim_snapshot(conn, claim["id"])
+                    if snapshot is not None:
+                        run = stored_research(conn, claim["id"], snapshot[1])
+                        if run:
+                            claim["research"] = run.model_dump(mode="json")
                 claims.append(claim)
             row["claims"] = claims
             return row
@@ -161,6 +179,8 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
             "suggestion_provider": "ollama" if settings.ollama_model else "heuristic",
             "ollama_model": settings.ollama_model or None,
             "whisper_model": settings.whisper_model,
+            "web_search_enabled": bool(settings.web_search_url),
+            "research_active": app.state.research.busy,
         }
 
     @app.get("/api/recordings", response_model=list[RecordingSummary])
@@ -235,7 +255,7 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
     @app.get("/api/recordings/{recording_id}/export")
     def export(recording_id: str):
         return JSONResponse(
-            detail(recording_id),
+            detail(recording_id, include_research=True),
             headers={"Content-Disposition": f'attachment; filename="bronspoor-{recording_id}.json"'},
         )
 
@@ -427,6 +447,35 @@ def create_app(settings: Settings | None = None, transcriber: Transcriber | None
             "providers": result["providers"],
             "new_source_ids": added,
         }
+
+    @app.get("/api/claims/{claim_id}/research")
+    async def get_research(claim_id: str):
+        with db.connect() as conn:
+            conn.execute("BEGIN")
+            snapshot = claim_snapshot(conn, claim_id)
+            if snapshot is None:
+                raise HTTPException(404, "Niet gevonden.")
+            run = stored_research(conn, claim_id, snapshot[1])
+        queries, topic, context_hint = snapshot[3]
+        return {
+            "run": run,
+            "web_enabled": bool(settings.web_search_url),
+            "ai_enabled": local_ollama(settings) is not None,
+            "draft_queries": queries,
+            "topic": topic,
+            "run_consent_available": settings.research_run_consent,
+            "permitted_hosts": settings.research_hosts,
+            "context_hint": context_hint,
+        }
+
+    @app.post("/api/claims/{claim_id}/research", status_code=202, response_model=ResearchRun)
+    async def start_research(claim_id: str, body: ResearchRequest):
+        try:
+            return app.state.research.start(claim_id, body)
+        except KeyError as exc:
+            raise HTTPException(404, "Niet gevonden.") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.post("/api/claims/{claim_id}/sources", status_code=201, response_model=SourceView)
     def add_source(claim_id: str, body: SourceEdit):

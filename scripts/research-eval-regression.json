@@ -1,0 +1,8 @@
+[
+  ["product", "technology", "Apple introduced the first iPhone in 2010.", "contradicting", "The first introduction, with the original event, must be dated to 2007."],
+  ["apollo", "history", "Apollo 11 first landed humans on the Moon in 1972.", "contradicting", "Evidence must name Apollo 11 and date the lunar landing to 1969."],
+  ["canada", "geography", "Montreal is the capital of Canada.", "contradicting", "Evidence must state Ottawa is the national capital."],
+  ["light", "science", "The speed of light in vacuum is exactly 299,792,458 meters per second.", "supporting", "Use the exact value and the vacuum condition."],
+  ["euro-cash", "economics", "Euro banknotes and coins were introduced on 1 January 2002.", "supporting", "The day and year must refer to the physical banknotes and coins."],
+  ["stone", "science", "The largest capstone of the Dolmen of Menga weighs approximately 150 tons.", "supporting", "The approximate weight must refer to the largest capstone itself."]
+]

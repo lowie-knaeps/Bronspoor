@@ -23,11 +23,11 @@ logger = logging.getLogger(__name__)
 class AnalysisQueue:
     """One analysis at a time in the app's single backend process."""
 
-    def __init__(self, db: Database, settings: Settings):
+    def __init__(self, db: Database, settings: Settings, model_lock: asyncio.Lock | None = None):
         self.db = db
         self.settings = settings
         self.provider: AnalysisProvider = "ollama" if settings.ollama_model else "heuristic"
-        self._lock = asyncio.Lock()
+        self._lock = model_lock if model_lock is not None else asyncio.Lock()
         self._tasks: set[asyncio.Task[None]] = set()
 
     def schedule(self, recording_id: str) -> None:

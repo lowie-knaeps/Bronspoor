@@ -661,6 +661,7 @@ export default function App() {
                         index={index}
                         timestamp={timestamp(claim)}
                         hidden={claim.id !== selectedClaim?.id}
+                        researchSupported={health?.research_supported === true}
                         onToggle={() => {
                           if (claim.id === selectedClaim?.id) {
                             ++selectionSequence.current;

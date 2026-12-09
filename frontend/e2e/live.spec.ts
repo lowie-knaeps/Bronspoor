@@ -91,7 +91,7 @@ test('Whisper → automatic suggestions → linked passages and live sources →
   await passage.getByRole('button', { name: /Claim.*Handmatig/ }).click();
   await expect(manualRow).toBeFocused();
 
-  await card.getByRole('button', { name: 'Zoek bronnen', exact: true }).click();
+  await card.getByRole('button', { name: /^(Bronnen beheren|Zoek bronnen)/ }).click();
   const sourcePanel = card.getByRole('region', { name: 'Bronnen bij deze claim' });
   const search = sourcePanel.getByRole('button', { name: /Zoek bronnen/ });
   const query = sourcePanel.getByRole('textbox', { name: /Zoekterm/ });
@@ -178,7 +178,7 @@ test('Whisper → automatic suggestions → linked passages and live sources →
   await card.getByText('Details en bewerken', { exact: true }).click();
   await expect(card.getByText('Context controleren bij de oorspronkelijke bron.')).toBeVisible();
   await card.getByText('Details en bewerken', { exact: true }).click();
-  const sourcesButton = card.getByRole('button', { name: 'Alle bronnen' });
+  const sourcesButton = card.getByRole('button', { name: /^(Bronnen beheren|Alle bronnen)/ });
   await expect(
     card.getByRole('list', { name: 'Opgeslagen bronnen' }).getByRole('link'),
   ).toHaveCount(Math.min(2, research.sources.length));
@@ -207,7 +207,7 @@ test('Whisper → automatic suggestions → linked passages and live sources →
   await passage.getByRole('button', { name: /Claim.*Handmatig/ }).click();
   await expect(manualRow).toBeFocused();
   await expect(firstSource).toBeVisible();
-  await card.getByRole('button', { name: 'Bronpaneel sluiten' }).click();
+  await card.getByRole('button', { name: /^(Bronbeheer sluiten|Bronpaneel sluiten)$/ }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: '../artifacts/makeover-mobiel.png', fullPage: true });
   await mobileTabs.getByRole('button', { name: 'Transcript' }).click();

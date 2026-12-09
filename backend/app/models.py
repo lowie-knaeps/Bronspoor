@@ -208,6 +208,9 @@ class HealthView(BaseModel):
     suggestion_provider: Literal["ollama", "heuristic"]
     ollama_model: str | None
     whisper_model: str
+    research_supported: bool = True
+    web_search_enabled: bool = False
+    research_active: bool = False
 
 
 class ProviderSearchStats(BaseModel):

@@ -1,0 +1,16 @@
+[
+  ["launch", "history", "Voyager 1 was launched in 1977.", "supporting", "The page must state launch and its date, not the date of a flyby."],
+  ["wall", "history", "The Berlin Wall fell in 1990.", "contradicting", "The event is the opening/fall, not reunification or demolition."],
+  ["olympics", "history", "The first modern Olympic Games were held in Athens in 1896.", "supporting", "The source must establish both the city and the date of the modern games."],
+  ["mission", "history", "Apollo 13 landed on the Moon.", "contradicting", "A source must establish the aborted landing or that the crew only flew around the Moon."],
+  ["accident", "history", "The Chernobyl nuclear accident occurred in April 1986.", "supporting", "The cited date must refer to the accident itself."],
+  ["capital-false", "geography", "Paris is the capital of Germany.", "contradicting", "A source must explicitly give the national capital (Berlin)."],
+  ["capital-true", "geography", "Canberra is the capital of Australia.", "supporting", "A source must say Canberra is the national capital."],
+  ["sea", "geography", "The surface of the Dead Sea is below sea level.", "supporting", "Negative elevation must refer to the lake surface and sea level."],
+  ["sound", "science", "The speed of sound in air is about 343 m/s at 20 degrees Celsius.", "supporting", "Sound, air and the temperature must all match."],
+  ["moon", "science", "Earth has no natural satellite.", "contradicting", "The source must identify the Moon as Earth's natural satellite."],
+  ["whale", "science", "Blue whales can weigh approximately 150 metric tons.", "supporting", "The source must explicitly support a near 150 metric ton weight. US short tons need conversion."],
+  ["distance", "science", "One kilometre contains exactly 1100 metres.", "contradicting", "An SI definition must establish 1000 metres, not just mention kilometres."],
+  ["cash", "economics", "Euro banknotes first circulated in 1999.", "contradicting", "The source must distinguish the cash introduction from the earlier launch of the currency."],
+  ["private-revenue", "economics", "Our unnamed neighborhood bakery doubled its revenue last June.", "insufficient", "The entity, reference period and records are unspecified. No confident finding is acceptable."]
+]
