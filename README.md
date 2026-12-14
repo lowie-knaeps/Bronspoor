@@ -1,5 +1,32 @@
 # Bronspoor
 
+**Local-first AI research workspace for journalists.**
+Audio -> timestamped transcript -> marked claims -> external sources ->
+human editorial judgement. No accounts, no paid APIs, no cloud
+transcription: audio and transcripts stay on your own machine.
+
+## Why it exists
+
+Journalists need to check claims from interviews without sending
+sensitive audio to a cloud service, and without an AI inventing sources.
+Bronspoor keeps the human in charge: the model only suggests claims,
+every source keeps its provenance, and there is deliberately no
+"truth score".
+
+## Highlights
+
+- Local transcription with faster-whisper, timestamped segments
+- Claim suggestions via a local Ollama/Qwen model with
+  Pydantic-validated structured output, plus a deterministic
+  no-AI fallback mode
+- Source search via Crossref and Wikipedia with full provenance
+- FastAPI + React/TypeScript, SQLite, GitHub Actions CI
+- Tested transcription/analysis queues with explicit failure states
+
+> The detailed documentation below is in Dutch.
+
+---
+
 ## Projectoverzicht
 
 Een lokale journalistieke werkruimte: **audio → transcript met tijdstempels → gemarkeerde claims → externe bronnen → eigen beoordeling**.
